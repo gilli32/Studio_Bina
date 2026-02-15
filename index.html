@@ -1,0 +1,1270 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>מערכת ניהול מנטורינג-סטודיו בינה</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: 'Segoe UI', Tahoma, Arial, sans-serif;
+  background: #f0f2f5;
+  color: #333;
+  direction: rtl;
+  min-height: 100vh;
+}
+
+/* Header */
+.header {
+  background: linear-gradient(135deg, #0d9488, #0f766e);
+  color: #fff;
+  padding: 20px 32px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+}
+.header h1 { font-size: 1.5rem; }
+.header-actions { display: flex; gap: 10px; }
+
+/* Buttons */
+.btn {
+  border: none;
+  border-radius: 8px;
+  padding: 8px 18px;
+  font-size: 0.9rem;
+  cursor: pointer;
+  font-family: inherit;
+  transition: filter 0.15s;
+}
+.btn:hover { filter: brightness(1.1); }
+.btn-primary { background: #fff; color: #0d9488; font-weight: 600; }
+.btn-teal { background: #0d9488; color: #fff; }
+.btn-orange { background: #f97316; color: #fff; }
+.btn-red { background: #ef4444; color: #fff; }
+.btn-gray { background: #6b7280; color: #fff; }
+.btn-sm { padding: 5px 12px; font-size: 0.8rem; }
+.btn-icon {
+  width: 32px; height: 32px; border-radius: 50%;
+  display: inline-flex; align-items: center; justify-content: center;
+  padding: 0; font-size: 0.85rem;
+}
+
+/* Stats Bar */
+.stats-bar {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 16px;
+  padding: 24px 32px;
+}
+.stat-card {
+  background: #fff;
+  border-radius: 12px;
+  padding: 20px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+  position: relative;
+}
+.stat-card.clickable { cursor: pointer; transition: box-shadow 0.15s; }
+.stat-card.clickable:hover { box-shadow: 0 4px 12px rgba(0,0,0,0.12); }
+.stat-card.clickable::after {
+  content: '▼'; font-size: 0.6rem; color: #9ca3af;
+  position: absolute; left: 16px; top: 50%; transform: translateY(-50%);
+}
+.stat-dropdown {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  width: 420px;
+  max-height: 350px;
+  overflow-y: auto;
+  background: #fff;
+  border-radius: 12px;
+  box-shadow: 0 8px 30px rgba(0,0,0,0.18);
+  z-index: 500;
+  padding: 0;
+  display: none;
+}
+.stat-dropdown.open { display: block; }
+.stat-dropdown-header {
+  padding: 14px 18px 10px;
+  font-weight: 600;
+  font-size: 0.95rem;
+  border-bottom: 1px solid #e5e7eb;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  position: sticky;
+  top: 0;
+  background: #fff;
+  border-radius: 12px 12px 0 0;
+}
+.stat-dropdown-close {
+  background: none; border: none; font-size: 1.1rem; cursor: pointer;
+  color: #9ca3af; padding: 0 4px; font-family: inherit;
+}
+.stat-dropdown-close:hover { color: #333; }
+.stat-dropdown-item {
+  padding: 10px 18px;
+  border-bottom: 1px solid #f3f4f6;
+  font-size: 0.85rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.stat-dropdown-item:last-child { border-bottom: none; }
+.stat-dropdown-item:hover { background: #f9fafb; }
+.sdi-right { display: flex; align-items: center; gap: 8px; }
+.sdi-right .avatar-sm { flex-shrink: 0; }
+.sdi-meta { font-size: 0.78rem; color: #6b7280; }
+.sdi-left { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+.sdi-left select {
+  padding: 3px 6px; border: 1px solid #d1d5db; border-radius: 6px;
+  font-size: 0.8rem; font-family: inherit; direction: rtl; cursor: pointer;
+}
+.sdi-left select:focus { outline: none; border-color: #0d9488; }
+.stat-dropdown-empty {
+  padding: 20px; text-align: center; color: #9ca3af; font-size: 0.85rem;
+}
+.stat-icon {
+  width: 48px; height: 48px; border-radius: 12px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1.3rem; flex-shrink: 0;
+}
+.stat-icon.teal { background: #ccfbf1; color: #0d9488; }
+.stat-icon.blue { background: #dbeafe; color: #3b82f6; }
+.stat-icon.green { background: #dcfce7; color: #22c55e; }
+.stat-icon.orange { background: #ffedd5; color: #f97316; }
+.stat-info h3 { font-size: 1.6rem; font-weight: 700; }
+.stat-info p { font-size: 0.85rem; color: #6b7280; }
+
+/* Section */
+.section {
+  padding: 0 32px 24px;
+}
+.section-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16px;
+}
+.section-header h2 { font-size: 1.2rem; color: #1f2937; }
+.back-btn { cursor: pointer; font-size: 0.9rem; color: #0d9488; background: none; border: none; font-family: inherit; }
+.back-btn:hover { text-decoration: underline; }
+
+/* Mentor Cards Grid */
+.mentor-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 16px;
+}
+.mentor-card {
+  background: #fff;
+  border-radius: 12px;
+  padding: 20px;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+  cursor: pointer;
+  transition: transform 0.15s, box-shadow 0.15s;
+  position: relative;
+}
+.mentor-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0,0,0,0.12);
+}
+.mentor-card-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.avatar {
+  width: 44px; height: 44px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-weight: 700; color: #fff; font-size: 1.1rem; flex-shrink: 0;
+}
+.mentor-card-header .mentor-name { font-weight: 600; font-size: 1rem; }
+.mentor-card-header .mentor-specialty { font-size: 0.8rem; color: #6b7280; }
+.mentor-stats {
+  display: flex; gap: 20px; margin-bottom: 12px; font-size: 0.85rem; color: #6b7280;
+}
+.mentor-stats span strong { color: #333; }
+.progress-bar-bg {
+  height: 8px; background: #e5e7eb; border-radius: 4px; overflow: hidden;
+}
+.progress-bar-fill {
+  height: 100%; border-radius: 4px; transition: width 0.3s;
+}
+.progress-pct {
+  font-size: 0.8rem; color: #6b7280; margin-top: 4px; text-align: left;
+}
+.mentor-card-actions {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  display: flex;
+  gap: 4px;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+.mentor-card:hover .mentor-card-actions { opacity: 1; }
+
+/* Mentee Cards */
+.mentee-card {
+  background: #fff;
+  border-radius: 12px;
+  padding: 20px;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+  position: relative;
+  border-right: 4px solid #6366f1;
+  transition: transform 0.15s, box-shadow 0.15s;
+}
+.mentee-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0,0,0,0.12);
+}
+.mentee-card-actions {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  display: flex;
+  gap: 4px;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+.mentee-card:hover .mentee-card-actions { opacity: 1; }
+.mentee-card-header {
+  display: flex; align-items: center; gap: 12px; margin-bottom: 10px;
+}
+.mentee-card .mentee-card-name { font-weight: 600; font-size: 1rem; }
+.mentee-card .mentee-card-subject { font-size: 0.8rem; color: #6b7280; }
+.mentee-card .mentee-card-mentor { font-size: 0.78rem; color: #6366f1; margin-bottom: 10px; }
+.mentee-card-info {
+  display: flex; gap: 16px; margin-bottom: 10px; font-size: 0.85rem; color: #6b7280;
+}
+.mentee-card-info span strong { color: #333; }
+
+/* Mentee Table */
+.mentee-table-wrap {
+  background: #fff;
+  border-radius: 12px;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+  overflow-x: auto;
+}
+.mentee-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+.mentee-table th {
+  background: #f9fafb;
+  padding: 12px 16px;
+  text-align: right;
+  font-weight: 600;
+  color: #6b7280;
+  border-bottom: 1px solid #e5e7eb;
+  white-space: nowrap;
+}
+.mentee-table td {
+  padding: 12px 16px;
+  border-bottom: 1px solid #f3f4f6;
+  vertical-align: middle;
+}
+.mentee-table tr:last-child td { border-bottom: none; }
+.mentee-table tr:hover td { background: #f9fafb; }
+.mentee-name-cell {
+  display: flex; align-items: center; gap: 10px;
+}
+.avatar-sm {
+  width: 32px; height: 32px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-weight: 600; color: #fff; font-size: 0.8rem; flex-shrink: 0;
+}
+
+/* Circular progress */
+.circle-progress {
+  width: 40px; height: 40px; position: relative; display: inline-block;
+}
+.circle-progress svg { transform: rotate(-90deg); }
+.circle-progress .label {
+  position: absolute; inset: 0;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 0.7rem; font-weight: 600;
+}
+
+/* Feedback tags */
+.feedback-tags { display: flex; gap: 4px; flex-wrap: wrap; }
+.feedback-tag {
+  font-size: 0.75rem;
+  padding: 2px 8px;
+  border-radius: 12px;
+  white-space: nowrap;
+}
+.feedback-tag.done { background: #dcfce7; color: #16a34a; }
+.feedback-tag.pending { background: #fef3c7; color: #d97706; }
+.feedback-tag.missing { background: #fee2e2; color: #dc2626; }
+
+/* Files link */
+.files-link {
+  display: inline-flex; align-items: center; gap: 4px;
+  color: #3b82f6; text-decoration: none; font-size: 0.85rem;
+}
+.files-link:hover { text-decoration: underline; }
+
+/* Modal */
+.modal-overlay {
+  position: fixed; inset: 0;
+  background: rgba(0,0,0,0.4);
+  display: flex; align-items: center; justify-content: center;
+  z-index: 1000;
+}
+.modal {
+  background: #fff;
+  border-radius: 16px;
+  padding: 28px;
+  width: 90%;
+  max-width: 500px;
+  max-height: 90vh;
+  overflow-y: auto;
+  box-shadow: 0 8px 30px rgba(0,0,0,0.2);
+}
+.modal h3 { margin-bottom: 20px; font-size: 1.1rem; }
+.form-group { margin-bottom: 14px; }
+.form-group label { display: block; margin-bottom: 4px; font-size: 0.85rem; color: #4b5563; }
+.form-group input, .form-group select, .form-group textarea {
+  width: 100%; padding: 9px 12px; border: 1px solid #d1d5db; border-radius: 8px;
+  font-size: 0.9rem; font-family: inherit; direction: rtl;
+}
+.form-group input:focus, .form-group select:focus {
+  outline: none; border-color: #0d9488; box-shadow: 0 0 0 2px rgba(13,148,136,0.15);
+}
+.form-actions { display: flex; gap: 8px; justify-content: flex-start; margin-top: 20px; }
+
+/* Session feedback editor */
+.session-feedback-editor { display: flex; flex-direction: column; gap: 8px; }
+.session-row {
+  display: flex; align-items: center; gap: 10px; font-size: 0.85rem;
+}
+.session-row label { min-width: 60px; }
+
+/* Toast */
+.toast {
+  position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
+  background: #1f2937; color: #fff; padding: 10px 24px; border-radius: 8px;
+  font-size: 0.9rem; z-index: 2000; opacity: 0; transition: opacity 0.3s;
+  pointer-events: none;
+}
+.toast.show { opacity: 1; }
+
+/* Responsive */
+@media (max-width: 640px) {
+  .header { padding: 16px; }
+  .stats-bar, .section { padding-right: 16px; padding-left: 16px; }
+  .modal { padding: 20px; width: 95%; }
+}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>מערכת ניהול מנטורינג AI</h1>
+  <div class="header-actions">
+    <button class="btn btn-primary" onclick="openAddMentor()">+ הוסף מנטור</button>
+    <button class="btn btn-primary" onclick="openAddMenteeGlobal()">+ הוסף מנטי</button>
+    <button class="btn btn-primary" onclick="openAddWaitingList()">+ רשימת המתנה</button>
+  </div>
+</div>
+
+<div class="stats-bar" id="statsBar"></div>
+
+<div class="section" id="mentorSection">
+  <div class="section-header">
+    <h2>מנטורים</h2>
+  </div>
+  <div class="mentor-grid" id="mentorGrid"></div>
+</div>
+
+<div class="section" id="menteeCardsSection">
+  <div class="section-header">
+    <h2>לומדים (מנטיז)</h2>
+  </div>
+  <div class="mentor-grid" id="menteeCardsGrid"></div>
+</div>
+
+<div class="section" id="waitingListSection" style="display:none;">
+  <div class="section-header">
+    <h2>רשימת המתנה</h2>
+  </div>
+  <div class="mentor-grid" id="waitingListGrid"></div>
+</div>
+
+<div class="section" id="menteeSection" style="display:none;">
+  <div class="section-header">
+    <h2 id="menteeSectionTitle"></h2>
+    <button class="back-btn" onclick="showMentors()">→ חזרה למנטורים</button>
+  </div>
+  <button class="btn btn-teal btn-sm" style="margin-bottom:12px;" onclick="openAddMentee()">+ הוסף חניך</button>
+  <div class="mentee-table-wrap">
+    <table class="mentee-table">
+      <thead>
+        <tr>
+          <th>שם החניך</th>
+          <th>התקדמות</th>
+          <th>נושא</th>
+          <th>משוב מפגשים</th>
+          <th>קבצים</th>
+          <th>פעולות</th>
+        </tr>
+      </thead>
+      <tbody id="menteeTableBody"></tbody>
+    </table>
+  </div>
+</div>
+
+<div id="modalContainer"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+// ========== DATA LAYER ==========
+const STORAGE_KEY = 'mentoring_data';
+const AVATAR_COLORS = ['#0d9488','#3b82f6','#8b5cf6','#ec4899','#f97316','#22c55e','#ef4444','#6366f1'];
+
+function loadData() {
+  const raw = localStorage.getItem(STORAGE_KEY);
+  let data;
+  if (raw) {
+    data = JSON.parse(raw);
+  } else {
+    data = getSampleData();
+  }
+  // Ensure waitingList exists
+  if (!data.waitingList) data.waitingList = [];
+  // Normalize: feedback array should only have entries for completed sessions (progress)
+  let changed = false;
+  data.mentors.forEach(m => {
+    m.mentees.forEach(e => {
+      if (e.feedback.length > e.progress) {
+        e.feedback = e.feedback.slice(0, e.progress);
+        changed = true;
+      }
+      while (e.feedback.length < e.progress) {
+        e.feedback.push('pending');
+        changed = true;
+      }
+    });
+  });
+  if (changed || !raw) saveData(data);
+  return data;
+}
+
+function saveData(data) {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+}
+
+function getSampleData() {
+  return {
+    mentors: [
+      {
+        id: '1', name: 'דנה כהן', specialty: 'למידת מכונה', color: '#0d9488',
+        mentees: [
+          { id: 'm1', name: 'יוסי לוי', subject: 'מודלים גנרטיביים', progress: 3, totalSessions: 4, feedback: ['done','done','pending'], teamsLink: 'https://teams.microsoft.com/l/channel/example1', fileCount: 5 },
+          { id: 'm2', name: 'מיכל אברהם', subject: 'עיבוד שפה טבעית', progress: 2, totalSessions: 4, feedback: ['done','pending'], teamsLink: 'https://teams.microsoft.com/l/channel/example2', fileCount: 3 },
+          { id: 'm3', name: 'אורי דוד', subject: 'ראייה ממוחשבת', progress: 4, totalSessions: 4, feedback: ['done','done','done','done'], teamsLink: '', fileCount: 0 },
+        ]
+      },
+      {
+        id: '2', name: 'רון ישראלי', specialty: 'פיתוח Full Stack', color: '#3b82f6',
+        mentees: [
+          { id: 'm4', name: 'שרה גולד', subject: 'React & Node.js', progress: 1, totalSessions: 4, feedback: ['pending'], teamsLink: 'https://teams.microsoft.com/l/channel/example3', fileCount: 2 },
+          { id: 'm5', name: 'עומר חיים', subject: 'ארכיטקטורת מיקרו-שירותים', progress: 2, totalSessions: 4, feedback: ['done','pending'], teamsLink: '', fileCount: 0 },
+        ]
+      },
+      {
+        id: '3', name: 'ליאת מזרחי', specialty: 'אבטחת מידע', color: '#8b5cf6',
+        mentees: [
+          { id: 'm6', name: 'נועה פרידמן', subject: 'בדיקות חדירה', progress: 3, totalSessions: 4, feedback: ['done','done','pending'], teamsLink: 'https://teams.microsoft.com/l/channel/example4', fileCount: 7 },
+        ]
+      },
+      {
+        id: '4', name: 'אמיר תמיר', specialty: 'DevOps & Cloud', color: '#f97316',
+        mentees: []
+      }
+    ]
+  };
+}
+
+// ========== STATE ==========
+let currentMentorId = null;
+
+// ========== RENDER ==========
+function render() {
+  const data = loadData();
+  renderStats(data);
+  renderMentorGrid(data);
+  renderMenteeCardsGrid(data);
+  renderWaitingList(data);
+  if (currentMentorId) {
+    renderMenteeTable(data);
+  }
+}
+
+function renderStats(data) {
+  const mentors = data.mentors;
+  const activeMentors = mentors.filter(m => m.mentees.length > 0).length;
+  const totalMentees = mentors.reduce((s, m) => s + m.mentees.length, 0);
+  const completedSessions = mentors.reduce((s, m) => s + m.mentees.reduce((s2, e) => s2 + e.progress, 0), 0);
+  const waitingFeedback = mentors.reduce((s, m) => s + m.mentees.reduce((s2, e) => s2 + e.feedback.filter(f => f === 'pending' || f === 'missing').length, 0), 0);
+  const waitingListCount = (data.waitingList || []).length;
+
+  document.getElementById('statsBar').innerHTML = `
+    <div class="stat-card">
+      <div class="stat-icon teal">👨‍🏫</div>
+      <div class="stat-info"><h3>${activeMentors}</h3><p>מנטורים פעילים</p></div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon blue">👥</div>
+      <div class="stat-info"><h3>${totalMentees}</h3><p>סה"כ חניכים</p></div>
+    </div>
+    <div class="stat-card clickable" onclick="toggleStatDropdown('completed', event)">
+      <div class="stat-icon green">✅</div>
+      <div class="stat-info"><h3>${completedSessions}</h3><p>מפגשים שהושלמו</p></div>
+      <div class="stat-dropdown" id="dropdown-completed"></div>
+    </div>
+    <div class="stat-card clickable" onclick="toggleStatDropdown('waiting', event)">
+      <div class="stat-icon orange">⏳</div>
+      <div class="stat-info"><h3>${waitingFeedback}</h3><p>ממתינים למשוב</p></div>
+      <div class="stat-dropdown" id="dropdown-waiting"></div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon" style="background:#e0e7ff;color:#4f46e5;">📋</div>
+      <div class="stat-info"><h3>${waitingListCount}</h3><p>רשימת המתנה</p></div>
+    </div>`;
+}
+
+function renderMentorGrid(data) {
+  const grid = document.getElementById('mentorGrid');
+  grid.innerHTML = data.mentors.map(m => {
+    const menteeCount = m.mentees.length;
+    const completed = m.mentees.reduce((s, e) => s + e.progress, 0);
+    const total = m.mentees.reduce((s, e) => s + e.totalSessions, 0);
+    const pct = total > 0 ? Math.round((completed / total) * 100) : 0;
+    const initial = m.name.charAt(0);
+    const barColor = pct >= 75 ? '#22c55e' : pct >= 40 ? '#f97316' : '#3b82f6';
+
+    return `<div class="mentor-card" onclick="showMentees('${m.id}')">
+      <div class="mentor-card-actions">
+        <button class="btn btn-gray btn-icon btn-sm" title="ערוך" onclick="event.stopPropagation();openEditMentor('${m.id}')">✏️</button>
+        <button class="btn btn-red btn-icon btn-sm" title="מחק" onclick="event.stopPropagation();deleteMentor('${m.id}')">🗑️</button>
+      </div>
+      <div class="mentor-card-header">
+        <div class="avatar" style="background:${m.color}">${initial}</div>
+        <div>
+          <div class="mentor-name">${esc(m.name)}</div>
+          <div class="mentor-specialty">${esc(m.specialty)}</div>
+        </div>
+      </div>
+      <div class="mentor-stats">
+        <span><strong>${menteeCount}</strong> חניכים</span>
+        <span><strong>${completed}</strong> מפגשים הושלמו</span>
+      </div>
+      <div class="progress-bar-bg"><div class="progress-bar-fill" style="width:${pct}%;background:${barColor}"></div></div>
+      <div class="progress-pct">${pct}%</div>
+    </div>`;
+  }).join('');
+}
+
+function renderMenteeCardsGrid(data) {
+  const grid = document.getElementById('menteeCardsGrid');
+  const allMentees = [];
+  data.mentors.forEach(m => {
+    m.mentees.forEach(e => {
+      allMentees.push({ ...e, mentorId: m.id, mentorName: m.name, mentorColor: m.color });
+    });
+  });
+  if (allMentees.length === 0) {
+    grid.innerHTML = '<p style="color:#9ca3af;padding:12px;">אין לומדים במערכת עדיין</p>';
+    return;
+  }
+  grid.innerHTML = allMentees.map(e => {
+    const pct = e.totalSessions > 0 ? Math.round((e.progress / e.totalSessions) * 100) : 0;
+    const barColor = pct >= 75 ? '#22c55e' : pct >= 40 ? '#f97316' : '#6366f1';
+    const initial = e.name.charAt(0);
+    const avatarColor = AVATAR_COLORS[Math.abs(hashStr(e.id)) % AVATAR_COLORS.length];
+    const feedbackDone = e.feedback.filter(f => f === 'done').length;
+    const feedbackTotal = e.feedback.length;
+    const filesHTML = e.teamsLink
+      ? `<a class="files-link" href="${esc(e.teamsLink)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">📁 ${e.fileCount} קבצים</a>`
+      : '';
+
+    return `<div class="mentee-card">
+      <div class="mentee-card-actions">
+        <button class="btn btn-gray btn-icon btn-sm" title="ערוך" onclick="openEditMenteeGlobal('${e.mentorId}','${e.id}')">✏️</button>
+        <button class="btn btn-red btn-icon btn-sm" title="מחק" onclick="deleteMenteeGlobal('${e.mentorId}','${e.id}')">🗑️</button>
+      </div>
+      <div class="mentee-card-header">
+        <div class="avatar" style="background:${avatarColor}">${initial}</div>
+        <div>
+          <div class="mentee-card-name">${esc(e.name)}</div>
+          <div class="mentee-card-subject">${esc(e.subject)}</div>
+        </div>
+      </div>
+      <div class="mentee-card-mentor">מנטור: ${esc(e.mentorName)}</div>
+      <div class="mentee-card-info">
+        <span><strong>${e.progress}/${e.totalSessions}</strong> מפגשים</span>
+        <span><strong>${feedbackDone}/${feedbackTotal}</strong> משובים</span>
+        ${filesHTML}
+      </div>
+      <div class="progress-bar-bg"><div class="progress-bar-fill" style="width:${pct}%;background:${barColor}"></div></div>
+      <div class="progress-pct">${pct}%</div>
+    </div>`;
+  }).join('');
+}
+
+function renderWaitingList(data) {
+  const section = document.getElementById('waitingListSection');
+  const grid = document.getElementById('waitingListGrid');
+  if (!data.waitingList || data.waitingList.length === 0) {
+    section.style.display = 'none';
+    return;
+  }
+  section.style.display = '';
+  grid.innerHTML = data.waitingList.map(w => {
+    const mentor = data.mentors.find(m => m.id === w.mentorId);
+    const mentorName = mentor ? mentor.name : 'לא שויך';
+    const initial = w.name.charAt(0);
+    const avatarColor = AVATAR_COLORS[Math.abs(hashStr(w.id)) % AVATAR_COLORS.length];
+    const filesHTML = w.teamsLink
+      ? `<a class="files-link" href="${esc(w.teamsLink)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">📁 ${w.fileCount} קבצים</a>`
+      : '';
+
+    return `<div class="mentee-card">
+      <div class="mentee-card-actions">
+        ${mentor ? `<button class="btn btn-teal btn-icon btn-sm" title="העבר למנטי" onclick="moveWaitingToMentee('${w.id}')">✅</button>` : ''}
+        <button class="btn btn-red btn-icon btn-sm" title="מחק" onclick="deleteWaitingListItem('${w.id}')">🗑️</button>
+      </div>
+      <div class="mentee-card-header">
+        <div class="avatar" style="background:${avatarColor}">${initial}</div>
+        <div>
+          <div class="mentee-card-name">${esc(w.name)}</div>
+          <div class="mentee-card-subject">${esc(w.subject)}</div>
+        </div>
+      </div>
+      <div class="mentee-card-mentor">מנטור: ${esc(mentorName)}</div>
+      <div class="mentee-card-info">
+        <span><strong>${w.totalSessions}</strong> מפגשים מתוכננים</span>
+        ${filesHTML}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function openEditMenteeGlobal(mentorId, menteeId) {
+  const data = loadData();
+  const mentor = data.mentors.find(m => m.id === mentorId);
+  if (!mentor) return;
+  const e = mentor.mentees.find(x => x.id === menteeId);
+  if (!e) return;
+
+  const mentorOptions = data.mentors.map(m =>
+    `<option value="${m.id}" ${m.id === mentorId ? 'selected' : ''}>${esc(m.name)} - ${esc(m.specialty)}</option>`
+  ).join('');
+
+  const feedbackRows = e.feedback.length > 0
+    ? e.feedback.map((f, i) => `
+    <div class="session-row">
+      <label>מפגש ${i+1}:</label>
+      <select id="fb_${i}">
+        <option value="done" ${f==='done'?'selected':''}>הושלם ✓</option>
+        <option value="pending" ${f==='pending'?'selected':''}>ממתין …</option>
+        <option value="missing" ${f==='missing'?'selected':''}>חסר ✗</option>
+      </select>
+    </div>`).join('')
+    : '<div style="color:#9ca3af;font-size:0.85rem;">משוב יופיע לאחר השלמת מפגש</div>';
+
+  openModal(`
+    <h3>עריכת לומד</h3>
+    <input type="hidden" id="eId" value="${e.id}">
+    <input type="hidden" id="eOriginalMentorId" value="${mentorId}">
+    <div class="form-group"><label>מנטור</label><select id="eMentor">${mentorOptions}</select></div>
+    <div class="form-group"><label>שם</label><input id="eName" value="${esc(e.name)}"></div>
+    <div class="form-group"><label>נושא</label><input id="eSubject" value="${esc(e.subject)}"></div>
+    <div class="form-group"><label>התקדמות (מפגשים שהושלמו)</label><input id="eProgress" type="number" min="0" max="${e.totalSessions}" value="${e.progress}"></div>
+    <div class="form-group"><label>מספר מפגשים</label><input id="eTotal" type="number" min="1" max="20" value="${e.totalSessions}"></div>
+    <div class="form-group"><label>משוב מפגשים</label><div class="session-feedback-editor">${feedbackRows}</div></div>
+    <div class="form-group"><label>קישור תיקיית Teams</label><input id="eTeams" value="${esc(e.teamsLink)}"></div>
+    <div class="form-group"><label>מספר קבצים</label><input id="eFiles" type="number" min="0" value="${e.fileCount}"></div>
+    <div class="form-actions">
+      <button class="btn btn-teal" onclick="saveMenteeGlobal()">שמור</button>
+      <button class="btn btn-gray" onclick="closeModalForce()">ביטול</button>
+    </div>`);
+}
+
+function saveMenteeGlobal() {
+  const name = document.getElementById('eName').value.trim();
+  const subject = document.getElementById('eSubject').value.trim();
+  const totalSessions = parseInt(document.getElementById('eTotal').value) || 4;
+  const teamsLink = document.getElementById('eTeams').value.trim();
+  const fileCount = parseInt(document.getElementById('eFiles').value) || 0;
+  const menteeId = document.getElementById('eId').value;
+  const originalMentorId = document.getElementById('eOriginalMentorId').value;
+  const newMentorId = document.getElementById('eMentor').value;
+  if (!name) { toast('נא להזין שם'); return; }
+
+  const data = loadData();
+  const originalMentor = data.mentors.find(m => m.id === originalMentorId);
+  if (!originalMentor) return;
+  const menteeIdx = originalMentor.mentees.findIndex(x => x.id === menteeId);
+  if (menteeIdx === -1) return;
+
+  const e = originalMentor.mentees[menteeIdx];
+  e.name = name;
+  e.subject = subject;
+  const newProgress = Math.min(parseInt(document.getElementById('eProgress').value) || 0, totalSessions);
+  e.totalSessions = totalSessions;
+  e.teamsLink = teamsLink;
+  e.fileCount = fileCount;
+
+  const fb = [];
+  for (let i = 0; i < e.feedback.length; i++) {
+    const sel = document.getElementById('fb_' + i);
+    fb.push(sel ? sel.value : e.feedback[i]);
+  }
+  // Add 'pending' feedback for newly completed sessions
+  while (fb.length < newProgress) fb.push('pending');
+  // Trim feedback to not exceed progress (feedback only for completed sessions)
+  e.feedback = fb.slice(0, newProgress);
+  e.progress = newProgress;
+
+  // Move to new mentor if changed
+  if (newMentorId !== originalMentorId) {
+    const newMentor = data.mentors.find(m => m.id === newMentorId);
+    if (newMentor) {
+      originalMentor.mentees.splice(menteeIdx, 1);
+      newMentor.mentees.push(e);
+    }
+  }
+
+  saveData(data);
+  closeModalForce();
+  render();
+  toast('לומד עודכן בהצלחה');
+}
+
+function deleteMenteeGlobal(mentorId, menteeId) {
+  if (!confirm('למחוק את הלומד?')) return;
+  const data = loadData();
+  const mentor = data.mentors.find(m => m.id === mentorId);
+  if (!mentor) return;
+  mentor.mentees = mentor.mentees.filter(e => e.id !== menteeId);
+  saveData(data);
+  render();
+  toast('לומד נמחק');
+}
+
+function renderMenteeTable(data) {
+  const mentor = data.mentors.find(m => m.id === currentMentorId);
+  if (!mentor) return;
+  document.getElementById('menteeSectionTitle').textContent = `חניכים של ${mentor.name}`;
+  const tbody = document.getElementById('menteeTableBody');
+  if (mentor.mentees.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:24px;color:#9ca3af;">אין חניכים עדיין</td></tr>';
+    return;
+  }
+  tbody.innerHTML = mentor.mentees.map(e => {
+    const pct = e.totalSessions > 0 ? (e.progress / e.totalSessions) : 0;
+    const r = 16, circ = 2 * Math.PI * r;
+    const offset = circ * (1 - pct);
+    const color = pct >= 1 ? '#22c55e' : pct >= 0.5 ? '#f97316' : '#3b82f6';
+    const initial = e.name.charAt(0);
+    const avatarColor = AVATAR_COLORS[Math.abs(hashStr(e.id)) % AVATAR_COLORS.length];
+
+    const feedbackHTML = e.feedback.map((f, i) => {
+      const cls = f === 'done' ? 'done' : f === 'missing' ? 'missing' : 'pending';
+      const icon = f === 'done' ? '✓' : f === 'missing' ? '✗' : '…';
+      return `<span class="feedback-tag ${cls}">מפגש ${i+1} ${icon}</span>`;
+    }).join('');
+
+    const filesHTML = e.teamsLink
+      ? `<a class="files-link" href="${esc(e.teamsLink)}" target="_blank" rel="noopener">📁 ${e.fileCount} קבצים</a>`
+      : `<span style="color:#9ca3af;font-size:0.85rem">—</span>`;
+
+    return `<tr>
+      <td><div class="mentee-name-cell"><div class="avatar-sm" style="background:${avatarColor}">${initial}</div>${esc(e.name)}</div></td>
+      <td>
+        <div class="circle-progress">
+          <svg width="40" height="40"><circle cx="20" cy="20" r="${r}" fill="none" stroke="#e5e7eb" stroke-width="4"/>
+          <circle cx="20" cy="20" r="${r}" fill="none" stroke="${color}" stroke-width="4" stroke-dasharray="${circ}" stroke-dashoffset="${offset}" stroke-linecap="round"/></svg>
+          <div class="label">${e.progress}/${e.totalSessions}</div>
+        </div>
+      </td>
+      <td>${esc(e.subject)}</td>
+      <td><div class="feedback-tags">${feedbackHTML}</div></td>
+      <td>${filesHTML}</td>
+      <td>
+        <div style="display:flex;gap:4px;">
+          <button class="btn btn-teal btn-sm" onclick="openSchedule('${e.id}')">📅 קביעת פגישה</button>
+          <button class="btn btn-gray btn-sm" onclick="openEditMentee('${e.id}')">✏️</button>
+          <button class="btn btn-red btn-sm" onclick="deleteMentee('${e.id}')">🗑️</button>
+        </div>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+// ========== NAVIGATION ==========
+function showMentors() {
+  currentMentorId = null;
+  document.getElementById('mentorSection').style.display = '';
+  document.getElementById('menteeCardsSection').style.display = '';
+  document.getElementById('menteeSection').style.display = 'none';
+}
+
+function showMentees(mentorId) {
+  currentMentorId = mentorId;
+  document.getElementById('mentorSection').style.display = 'none';
+  document.getElementById('menteeCardsSection').style.display = 'none';
+  document.getElementById('menteeSection').style.display = '';
+  render();
+}
+
+// ========== MODALS ==========
+function openModal(html) {
+  document.getElementById('modalContainer').innerHTML = `<div class="modal-overlay" onclick="closeModal(event)"><div class="modal" onclick="event.stopPropagation()">${html}</div></div>`;
+}
+
+function closeModal(e) {
+  if (e && e.target !== e.currentTarget) return;
+  document.getElementById('modalContainer').innerHTML = '';
+}
+
+function closeModalForce() {
+  document.getElementById('modalContainer').innerHTML = '';
+}
+
+// ========== MENTOR CRUD ==========
+function openAddMentor() {
+  const color = AVATAR_COLORS[Math.floor(Math.random() * AVATAR_COLORS.length)];
+  openModal(`
+    <h3>הוסף מנטור חדש</h3>
+    <div class="form-group"><label>שם</label><input id="mName" placeholder="שם מלא"></div>
+    <div class="form-group"><label>התמחות</label><input id="mSpec" placeholder="תחום התמחות"></div>
+    <input type="hidden" id="mColor" value="${color}">
+    <div class="form-actions">
+      <button class="btn btn-teal" onclick="saveMentor()">שמור</button>
+      <button class="btn btn-gray" onclick="closeModalForce()">ביטול</button>
+    </div>`);
+}
+
+function openEditMentor(id) {
+  const data = loadData();
+  const m = data.mentors.find(x => x.id === id);
+  if (!m) return;
+  openModal(`
+    <h3>עריכת מנטור</h3>
+    <div class="form-group"><label>שם</label><input id="mName" value="${esc(m.name)}"></div>
+    <div class="form-group"><label>התמחות</label><input id="mSpec" value="${esc(m.specialty)}"></div>
+    <input type="hidden" id="mColor" value="${m.color}">
+    <input type="hidden" id="mId" value="${m.id}">
+    <div class="form-actions">
+      <button class="btn btn-teal" onclick="saveMentor()">שמור</button>
+      <button class="btn btn-gray" onclick="closeModalForce()">ביטול</button>
+    </div>`);
+}
+
+function saveMentor() {
+  const name = document.getElementById('mName').value.trim();
+  const specialty = document.getElementById('mSpec').value.trim();
+  const color = document.getElementById('mColor').value;
+  const idEl = document.getElementById('mId');
+  if (!name) { toast('נא להזין שם'); return; }
+
+  const data = loadData();
+  if (idEl) {
+    const m = data.mentors.find(x => x.id === idEl.value);
+    if (m) { m.name = name; m.specialty = specialty; }
+  } else {
+    data.mentors.push({ id: uid(), name, specialty, color, mentees: [] });
+  }
+  saveData(data);
+  closeModalForce();
+  render();
+  toast(idEl ? 'מנטור עודכן' : 'מנטור נוסף בהצלחה');
+}
+
+function deleteMentor(id) {
+  if (!confirm('למחוק את המנטור וכל החניכים שלו?')) return;
+  const data = loadData();
+  data.mentors = data.mentors.filter(m => m.id !== id);
+  saveData(data);
+  render();
+  toast('מנטור נמחק');
+}
+
+// ========== MENTEE CRUD ==========
+function openAddMentee() {
+  openModal(`
+    <h3>הוסף חניך חדש</h3>
+    <div class="form-group"><label>שם</label><input id="eName" placeholder="שם החניך"></div>
+    <div class="form-group"><label>נושא</label><input id="eSubject" placeholder="נושא הלמידה"></div>
+    <div class="form-group"><label>מספר מפגשים</label><input id="eTotal" type="number" min="1" max="20" value="4"></div>
+    <div class="form-group"><label>קישור תיקיית Teams</label><input id="eTeams" placeholder="https://teams.microsoft.com/..."></div>
+    <div class="form-group"><label>מספר קבצים</label><input id="eFiles" type="number" min="0" value="0"></div>
+    <div class="form-actions">
+      <button class="btn btn-teal" onclick="saveMentee()">שמור</button>
+      <button class="btn btn-gray" onclick="closeModalForce()">ביטול</button>
+    </div>`);
+}
+
+function openAddMenteeGlobal() {
+  const data = loadData();
+  if (data.mentors.length === 0) { toast('יש להוסיף מנטור קודם'); return; }
+  const mentorOptions = data.mentors.map(m =>
+    `<option value="${m.id}">${esc(m.name)} - ${esc(m.specialty)}</option>`
+  ).join('');
+  openModal(`
+    <h3>הוסף מנטי חדש</h3>
+    <div class="form-group"><label>מנטור</label><select id="eMentor">${mentorOptions}</select></div>
+    <div class="form-group"><label>שם</label><input id="eName" placeholder="שם המנטי"></div>
+    <div class="form-group"><label>נושא</label><input id="eSubject" placeholder="נושא הלמידה"></div>
+    <div class="form-group"><label>מספר מפגשים</label><input id="eTotal" type="number" min="1" max="20" value="4"></div>
+    <div class="form-group"><label>קישור תיקיית Teams</label><input id="eTeams" placeholder="https://teams.microsoft.com/..."></div>
+    <div class="form-group"><label>מספר קבצים</label><input id="eFiles" type="number" min="0" value="0"></div>
+    <div class="form-actions">
+      <button class="btn btn-teal" onclick="saveMentee()">שמור</button>
+      <button class="btn btn-gray" onclick="closeModalForce()">ביטול</button>
+    </div>`);
+}
+
+function openEditMentee(id) {
+  const data = loadData();
+  const mentor = data.mentors.find(m => m.id === currentMentorId);
+  if (!mentor) return;
+  const e = mentor.mentees.find(x => x.id === id);
+  if (!e) return;
+
+  const feedbackRows = e.feedback.length > 0
+    ? e.feedback.map((f, i) => `
+    <div class="session-row">
+      <label>מפגש ${i+1}:</label>
+      <select id="fb_${i}">
+        <option value="done" ${f==='done'?'selected':''}>הושלם ✓</option>
+        <option value="pending" ${f==='pending'?'selected':''}>ממתין …</option>
+        <option value="missing" ${f==='missing'?'selected':''}>חסר ✗</option>
+      </select>
+    </div>`).join('')
+    : '<div style="color:#9ca3af;font-size:0.85rem;">משוב יופיע לאחר השלמת מפגש</div>';
+
+  openModal(`
+    <h3>עריכת חניך</h3>
+    <input type="hidden" id="eId" value="${e.id}">
+    <div class="form-group"><label>שם</label><input id="eName" value="${esc(e.name)}"></div>
+    <div class="form-group"><label>נושא</label><input id="eSubject" value="${esc(e.subject)}"></div>
+    <div class="form-group"><label>התקדמות (מפגשים שהושלמו)</label><input id="eProgress" type="number" min="0" max="${e.totalSessions}" value="${e.progress}"></div>
+    <div class="form-group"><label>מספר מפגשים</label><input id="eTotal" type="number" min="1" max="20" value="${e.totalSessions}"></div>
+    <div class="form-group"><label>משוב מפגשים</label><div class="session-feedback-editor">${feedbackRows}</div></div>
+    <div class="form-group"><label>קישור תיקיית Teams</label><input id="eTeams" value="${esc(e.teamsLink)}"></div>
+    <div class="form-group"><label>מספר קבצים</label><input id="eFiles" type="number" min="0" value="${e.fileCount}"></div>
+    <div class="form-actions">
+      <button class="btn btn-teal" onclick="saveMentee()">שמור</button>
+      <button class="btn btn-gray" onclick="closeModalForce()">ביטול</button>
+    </div>`);
+}
+
+function saveMentee() {
+  const name = document.getElementById('eName').value.trim();
+  const subject = document.getElementById('eSubject').value.trim();
+  const totalSessions = parseInt(document.getElementById('eTotal').value) || 4;
+  const teamsLink = document.getElementById('eTeams').value.trim();
+  const fileCount = parseInt(document.getElementById('eFiles').value) || 0;
+  const idEl = document.getElementById('eId');
+  if (!name) { toast('נא להזין שם'); return; }
+
+  const data = loadData();
+  const mentorSelect = document.getElementById('eMentor');
+  const targetMentorId = mentorSelect ? mentorSelect.value : currentMentorId;
+  const mentor = data.mentors.find(m => m.id === targetMentorId);
+  if (!mentor) { toast('נא לבחור מנטור'); return; }
+
+  if (idEl) {
+    const e = mentor.mentees.find(x => x.id === idEl.value);
+    if (!e) return;
+    e.name = name;
+    e.subject = subject;
+    const newProgress = Math.min(parseInt(document.getElementById('eProgress').value) || 0, totalSessions);
+    e.totalSessions = totalSessions;
+    e.teamsLink = teamsLink;
+    e.fileCount = fileCount;
+    // Read feedback selects for existing entries
+    const fb = [];
+    for (let i = 0; i < e.feedback.length; i++) {
+      const sel = document.getElementById('fb_' + i);
+      fb.push(sel ? sel.value : e.feedback[i]);
+    }
+    // Add 'pending' feedback for newly completed sessions
+    while (fb.length < newProgress) fb.push('pending');
+    // Trim feedback to not exceed progress (feedback only for completed sessions)
+    e.feedback = fb.slice(0, newProgress);
+    e.progress = newProgress;
+  } else {
+    mentor.mentees.push({ id: uid(), name, subject, progress: 0, totalSessions, feedback: [], teamsLink, fileCount });
+  }
+  saveData(data);
+  closeModalForce();
+  render();
+  toast(idEl ? 'חניך עודכן' : 'חניך נוסף בהצלחה');
+}
+
+function deleteMentee(id) {
+  if (!confirm('למחוק את החניך?')) return;
+  const data = loadData();
+  const mentor = data.mentors.find(m => m.id === currentMentorId);
+  if (!mentor) return;
+  mentor.mentees = mentor.mentees.filter(e => e.id !== id);
+  saveData(data);
+  render();
+  toast('חניך נמחק');
+}
+
+// ========== WAITING LIST CRUD ==========
+function openAddWaitingList() {
+  const data = loadData();
+  const mentorOptions = data.mentors.map(m =>
+    `<option value="${m.id}">${esc(m.name)} - ${esc(m.specialty)}</option>`
+  ).join('');
+  const mentorField = data.mentors.length > 0
+    ? `<div class="form-group"><label>מנטור</label><select id="wMentor">${mentorOptions}</select></div>`
+    : '';
+  openModal(`
+    <h3>הוסף לרשימת המתנה</h3>
+    ${mentorField}
+    <div class="form-group"><label>שם</label><input id="wName" placeholder="שם מלא"></div>
+    <div class="form-group"><label>נושא</label><input id="wSubject" placeholder="נושא הלמידה"></div>
+    <div class="form-group"><label>מספר מפגשים</label><input id="wTotal" type="number" min="1" max="20" value="4"></div>
+    <div class="form-group"><label>קישור תיקיית Teams</label><input id="wTeams" placeholder="https://teams.microsoft.com/..."></div>
+    <div class="form-group"><label>מספר קבצים</label><input id="wFiles" type="number" min="0" value="0"></div>
+    <div class="form-actions">
+      <button class="btn btn-teal" onclick="saveWaitingListItem()">שמור</button>
+      <button class="btn btn-gray" onclick="closeModalForce()">ביטול</button>
+    </div>`);
+}
+
+function saveWaitingListItem() {
+  const name = document.getElementById('wName').value.trim();
+  const subject = document.getElementById('wSubject').value.trim();
+  const totalSessions = parseInt(document.getElementById('wTotal').value) || 4;
+  const teamsLink = document.getElementById('wTeams').value.trim();
+  const fileCount = parseInt(document.getElementById('wFiles').value) || 0;
+  const mentorSelect = document.getElementById('wMentor');
+  const mentorId = mentorSelect ? mentorSelect.value : '';
+  if (!name) { toast('נא להזין שם'); return; }
+
+  const data = loadData();
+  data.waitingList.push({ id: uid(), name, subject, totalSessions, teamsLink, fileCount, mentorId });
+  saveData(data);
+  closeModalForce();
+  render();
+  toast('נוסף לרשימת המתנה בהצלחה');
+}
+
+function deleteWaitingListItem(id) {
+  if (!confirm('למחוק מרשימת המתנה?')) return;
+  const data = loadData();
+  data.waitingList = data.waitingList.filter(w => w.id !== id);
+  saveData(data);
+  render();
+  toast('נמחק מרשימת המתנה');
+}
+
+function moveWaitingToMentee(id) {
+  const data = loadData();
+  const item = data.waitingList.find(w => w.id === id);
+  if (!item) return;
+  const mentor = data.mentors.find(m => m.id === item.mentorId);
+  if (!mentor) { toast('המנטור לא נמצא'); return; }
+  mentor.mentees.push({ id: uid(), name: item.name, subject: item.subject, progress: 0, totalSessions: item.totalSessions, feedback: [], teamsLink: item.teamsLink, fileCount: item.fileCount });
+  data.waitingList = data.waitingList.filter(w => w.id !== id);
+  saveData(data);
+  render();
+  toast('הועבר למנטי בהצלחה');
+}
+
+// ========== SCHEDULING ==========
+function openSchedule(menteeId) {
+  const data = loadData();
+  const mentor = data.mentors.find(m => m.id === currentMentorId);
+  const mentee = mentor?.mentees.find(e => e.id === menteeId);
+  if (!mentee) return;
+
+  openModal(`
+    <h3>קביעת פגישה - ${esc(mentee.name)}</h3>
+    <div class="form-group"><label>תאריך ושעה</label><input id="schedDate" type="datetime-local"></div>
+    <div class="form-group"><label>הערות</label><textarea id="schedNotes" rows="3" placeholder="הערות לפגישה..."></textarea></div>
+    <div class="form-actions">
+      <button class="btn btn-teal" onclick="saveSchedule('${menteeId}')">שמור</button>
+      <button class="btn btn-gray" onclick="closeModalForce()">ביטול</button>
+    </div>`);
+}
+
+function saveSchedule(menteeId) {
+  const date = document.getElementById('schedDate').value;
+  if (!date) { toast('נא לבחור תאריך'); return; }
+  const notes = document.getElementById('schedNotes').value.trim();
+  // Store in simple scheduling list
+  const schedules = JSON.parse(localStorage.getItem('mentoring_schedules') || '[]');
+  schedules.push({ menteeId, mentorId: currentMentorId, date, notes, created: new Date().toISOString() });
+  localStorage.setItem('mentoring_schedules', JSON.stringify(schedules));
+  closeModalForce();
+  toast('פגישה נקבעה בהצלחה');
+}
+
+// ========== UTILS ==========
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+function esc(s) { const d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
+function hashStr(s) { let h = 0; for (let i = 0; i < s.length; i++) { h = ((h << 5) - h) + s.charCodeAt(i); h |= 0; } return h; }
+
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+// ========== STAT DROPDOWNS ==========
+function toggleStatDropdown(type, event) {
+  event.stopPropagation();
+  // Ignore clicks from inside the dropdown itself
+  if (event.target.closest('.stat-dropdown')) return;
+  const dd = document.getElementById('dropdown-' + type);
+  const isOpen = dd.classList.contains('open');
+
+  // Close all dropdowns first
+  document.querySelectorAll('.stat-dropdown').forEach(d => d.classList.remove('open'));
+
+  if (isOpen) return;
+
+  const data = loadData();
+  if (type === 'completed') {
+    dd.innerHTML = buildCompletedDropdown(data);
+  } else {
+    dd.innerHTML = buildWaitingDropdown(data);
+  }
+  dd.classList.add('open');
+}
+
+function closeStatDropdown(type, event) {
+  event.stopPropagation();
+  document.getElementById('dropdown-' + type).classList.remove('open');
+}
+
+// Close dropdowns on outside click
+document.addEventListener('click', (e) => {
+  if (!e.target.closest('.stat-dropdown')) {
+    document.querySelectorAll('.stat-dropdown').forEach(d => d.classList.remove('open'));
+  }
+});
+
+// Prevent clicks inside dropdown from bubbling to the stat-card toggle
+document.addEventListener('click', (e) => {
+  const dropdown = e.target.closest('.stat-dropdown');
+  if (dropdown) e.stopPropagation();
+}, true);
+
+function buildCompletedDropdown(data) {
+  const items = [];
+  data.mentors.forEach(m => {
+    m.mentees.forEach(e => {
+      e.feedback.forEach((f, i) => {
+        if (f === 'done') {
+          items.push({ menteeName: e.name, mentorName: m.name, session: i + 1, mentorColor: m.color });
+        }
+      });
+    });
+  });
+
+  if (items.length === 0) return '<div class="stat-dropdown-header"><span>מפגשים שהושלמו</span><button class="stat-dropdown-close" onclick="closeStatDropdown(\'completed\',event)">✕</button></div><div class="stat-dropdown-empty">אין מפגשים שהושלמו</div>';
+
+  const rows = items.map(it => {
+    const initial = it.menteeName.charAt(0);
+    const avatarColor = AVATAR_COLORS[Math.abs(hashStr(it.menteeName)) % AVATAR_COLORS.length];
+    return `<div class="stat-dropdown-item">
+      <div class="sdi-right">
+        <div class="avatar-sm" style="background:${avatarColor}">${initial}</div>
+        <div><strong>${esc(it.menteeName)}</strong><div class="sdi-meta">מנטור: ${esc(it.mentorName)} · מפגש ${it.session}</div></div>
+      </div>
+      <div class="sdi-left"><span class="feedback-tag done">הושלם ✓</span></div>
+    </div>`;
+  }).join('');
+
+  return `<div class="stat-dropdown-header"><span>מפגשים שהושלמו (${items.length})</span><button class="stat-dropdown-close" onclick="closeStatDropdown('completed',event)">✕</button></div>${rows}`;
+}
+
+function buildWaitingDropdown(data) {
+  const items = [];
+  data.mentors.forEach(m => {
+    m.mentees.forEach(e => {
+      e.feedback.forEach((f, i) => {
+        if (f === 'pending' || f === 'missing') {
+          items.push({ menteeName: e.name, menteeId: e.id, mentorId: m.id, mentorName: m.name, session: i, sessionDisplay: i + 1, status: f });
+        }
+      });
+    });
+  });
+
+  if (items.length === 0) return '<div class="stat-dropdown-header"><span>ממתינים למשוב</span><button class="stat-dropdown-close" onclick="closeStatDropdown(\'waiting\',event)">✕</button></div><div class="stat-dropdown-empty">אין ממתינים למשוב</div>';
+
+  const rows = items.map(it => {
+    const initial = it.menteeName.charAt(0);
+    const avatarColor = AVATAR_COLORS[Math.abs(hashStr(it.menteeName)) % AVATAR_COLORS.length];
+    const tagClass = it.status === 'pending' ? 'pending' : 'missing';
+    const tagLabel = it.status === 'pending' ? 'ממתין …' : 'חסר ✗';
+    return `<div class="stat-dropdown-item">
+      <div class="sdi-right">
+        <div class="avatar-sm" style="background:${avatarColor}">${initial}</div>
+        <div><strong>${esc(it.menteeName)}</strong><div class="sdi-meta">מנטור: ${esc(it.mentorName)} · מפגש ${it.sessionDisplay}</div></div>
+      </div>
+      <div class="sdi-left">
+        <select onchange="updateFeedbackFromDropdown('${it.mentorId}','${it.menteeId}',${it.session},this.value)">
+          <option value="pending" ${it.status==='pending'?'selected':''}>ממתין …</option>
+          <option value="missing" ${it.status==='missing'?'selected':''}>חסר ✗</option>
+          <option value="done">הושלם ✓</option>
+        </select>
+      </div>
+    </div>`;
+  }).join('');
+
+  return `<div class="stat-dropdown-header"><span>ממתינים למשוב (${items.length})</span><button class="stat-dropdown-close" onclick="closeStatDropdown('waiting',event)">✕</button></div>${rows}`;
+}
+
+function updateFeedbackFromDropdown(mentorId, menteeId, sessionIdx, newValue) {
+  const data = loadData();
+  const mentor = data.mentors.find(m => m.id === mentorId);
+  if (!mentor) return;
+  const mentee = mentor.mentees.find(e => e.id === menteeId);
+  if (!mentee) return;
+  mentee.feedback[sessionIdx] = newValue;
+  // Update progress count based on done feedback
+  if (newValue === 'done') {
+    mentee.progress = mentee.feedback.filter(f => f === 'done').length;
+  }
+  saveData(data);
+  render();
+  // Re-open the waiting dropdown to reflect changes
+  setTimeout(() => {
+    const dd = document.getElementById('dropdown-waiting');
+    if (dd) {
+      const freshData = loadData();
+      dd.innerHTML = buildWaitingDropdown(freshData);
+      dd.classList.add('open');
+    }
+  }, 50);
+  toast('משוב עודכן');
+}
+
+// ========== INIT ==========
+render();
+</script>
+</body>
+</html>
